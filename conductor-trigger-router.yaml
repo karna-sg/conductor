@@ -1,0 +1,3 @@
+triggers:
+  - source: pagerduty
+    workflow: /Users/karna/curiescious/conductor/workflows-examples/incident-triage.yaml

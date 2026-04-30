@@ -1,0 +1,21 @@
+apiVersion: conductor/v1
+kind: Workflow
+metadata:
+  name: simple
+  version: 0.1.0
+  description: Minimal 2-stage workflow for CLI smoke tests
+
+triggers:
+  - type: manual
+
+stages:
+  - id: step_a
+    agent: echo
+    outputs:
+      message: string
+
+  - id: step_b
+    depends_on: [step_a]
+    agent: echo
+    outputs:
+      message: string

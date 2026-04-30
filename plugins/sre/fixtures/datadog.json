@@ -1,0 +1,29 @@
+{
+  "name": "datadog",
+  "version": "0.1.0",
+  "tools": [
+    {
+      "name": "datadog.query",
+      "description": "Run a DataDog metrics query and return summarized results",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "metric": { "type": "string" },
+          "filter": { "type": "string" }
+        },
+        "required": ["metric"]
+      },
+      "rules": [
+        {
+          "match": { "metric": "trace.http.request.duration.p99" },
+          "result": {
+            "p99_ms": 2150,
+            "trend": "up",
+            "since_minutes": 18
+          }
+        }
+      ],
+      "defaultResult": { "status": "no_data" }
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+# Procfile for local development.
+#
+# Usage:
+#   1. Bring up backing services first:  cd infra/docker && docker compose up -d
+#   2. Install deps:                      pnpm install
+#   3. Build packages once:               pnpm build
+#   4. Run all apps in watch mode:        pnpm dev:all   (uses honcho/foreman/overmind)
+#
+# Each line: <name>: <command>
+# Edit ports/env via the app READMEs.
+
+scheduler:        pnpm --filter @conductor/scheduler dev
+ingest:           CONDUCTOR_INGEST_PORT=4800 pnpm --filter @conductor/ingest dev
+trigger-router:   pnpm --filter @conductor/trigger-router dev
+approval-broker:  pnpm --filter @conductor/approval-broker dev
+console:          pnpm --filter @conductor/console dev

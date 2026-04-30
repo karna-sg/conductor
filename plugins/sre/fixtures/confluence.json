@@ -1,0 +1,25 @@
+{
+  "name": "confluence",
+  "version": "0.1.0",
+  "tools": [
+    {
+      "name": "confluence.create_page",
+      "description": "Create a new Confluence page (lands as a draft)",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "title": { "type": "string" },
+          "body": { "type": "string" },
+          "space": { "type": "string" }
+        },
+        "required": ["title", "body"]
+      },
+      "rules": [],
+      "defaultResult": {
+        "ok": true,
+        "id": "page-67890",
+        "url": "https://confluence.example.com/postmortems/PINC-001-draft"
+      }
+    }
+  ]
+}

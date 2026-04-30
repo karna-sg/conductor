@@ -1,0 +1,23 @@
+{
+  "name": "jira",
+  "version": "0.1.0",
+  "tools": [
+    {
+      "name": "jira.comment",
+      "description": "Add a comment to a Jira issue",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "issue_key": { "type": "string" },
+          "body": { "type": "string" }
+        },
+        "required": ["issue_key", "body"]
+      },
+      "rules": [],
+      "defaultResult": {
+        "ok": true,
+        "id": "comment-12345"
+      }
+    }
+  ]
+}

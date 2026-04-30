@@ -1,0 +1,116 @@
+apiVersion: conductor/v1
+kind: Workflow
+metadata:
+  name: incident-triage
+  version: 1.3.0
+  owners: ["@team/sre"]
+  description: Triage and mitigate PagerDuty incidents end-to-end
+
+triggers:
+  - type: event
+    source: pagerduty
+    filter: "incident.triggered && severity in ['SEV1','SEV2']"
+  - type: manual
+
+inputs:
+  incident_id:
+    type: string
+    required: true
+  service:
+    type: string
+    required: true
+  severity:
+    type: enum
+    values: [SEV1, SEV2, SEV3]
+
+uses:
+  - plugin: conductor-plugin-sre@^0
+  - plugin: conductor-plugin-comms@^0
+
+memory:
+  read:
+    - team:sre
+    - service:{{inputs.service}}
+    - workflow:incident-triage
+  write:
+    - workflow:incident-triage
+
+policy:
+  envelope:
+    allow:
+      - "datadog.*"
+      - "sentry.*"
+      - "kubectl.readonly.*"
+      - "slack.send"
+      - "statuspage.update"
+      - "jira.*"
+    deny:
+      - "kubectl.delete.*"
+
+stages:
+  - id: gather
+    agent: sre.triager
+    model: sonnet
+    effort: medium
+    readonly: true
+    timeout: 120s
+    tools:
+      - "datadog.query"
+      - "sentry.search"
+      - "kubectl.readonly.*"
+      - "deploy_history.search"
+    outputs:
+      signals: object
+      timeline: list
+
+  - id: hypothesize
+    depends_on: [gather]
+    agent: sre.debugger
+    model: opus
+    effort: max
+    outputs:
+      hypotheses: list
+      confidence: number
+
+  - id: mitigate
+    depends_on: [hypothesize]
+    gate:
+      type: plan_mode
+      approvers: "oncall:sre"
+      deadline: 5m
+      auto_approve_if: "inputs.severity == 'SEV3' && hypothesize.confidence > 0.9"
+    agent: sre.mitigator
+    isolation: worktree
+    tools:
+      - "kubectl.rollout.*"
+      - "featureflag.toggle"
+      - "deploy.rollback"
+    sla:
+      max_duration: 10m
+      on_breach: escalate_human
+
+  - id: communicate
+    depends_on: [mitigate]
+    parallel: true
+    agent: comms.writer
+    tools:
+      - "slack.send"
+      - "statuspage.update"
+      - "jira.comment"
+
+  - id: draft_postmortem
+    depends_on: [communicate]
+    agent: sre.postmortem
+    tools:
+      - "confluence.create_page"
+    outputs:
+      doc_url: string
+    hooks:
+      on_complete:
+        - type: http
+          url: "https://example.com/postmortem-webhook"
+
+on_failure:
+  - type: agent
+    agent: comms.escalator
+    prompt: "Escalate failed incident run to humans"

@@ -1,0 +1,39 @@
+{
+  "name": "kubectl",
+  "version": "0.1.0",
+  "tools": [
+    {
+      "name": "kubectl.readonly.get_pods",
+      "description": "List pods in a namespace (read-only)",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "namespace": { "type": "string" },
+          "selector": { "type": "string" }
+        },
+        "required": ["namespace"]
+      },
+      "rules": [],
+      "defaultResult": {
+        "pods": [
+          { "name": "payments-api-7d8b5c-1", "status": "Running", "restarts": 0 },
+          { "name": "payments-api-7d8b5c-2", "status": "Running", "restarts": 1 }
+        ]
+      }
+    },
+    {
+      "name": "kubectl.rollout.restart",
+      "description": "Restart a rollout (mutating, gated)",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "deployment": { "type": "string" },
+          "namespace": { "type": "string" }
+        },
+        "required": ["deployment"]
+      },
+      "rules": [],
+      "defaultResult": { "status": "queued" }
+    }
+  ]
+}

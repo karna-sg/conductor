@@ -1,0 +1,79 @@
+name: conductor-plugin-sre
+version: 0.1.0
+description: SRE tooling — DataDog, Sentry, k8s diagnostics, deploy / feature-flag controls.
+author:
+  name: Conductor team
+  email: team@example.com
+license: TBD
+keywords: [sre, oncall, observability, kubernetes]
+
+# Phase-1 stub: every MCP server points at @conductor/testing's `mock-mcp`
+# driven by a JSON fixture. Spawned as `node <bin.js> <fixture>` so resolution
+# works without depending on pnpm's per-package bin symlinks. Replace with
+# real MCP servers as P3 reference plugins land.
+mcpServers:
+  datadog:
+    type: stdio
+    command: node
+    args:
+      - ../../packages/testing/dist/mock-mcp/bin.js
+      - ./fixtures/datadog.json
+  sentry:
+    type: stdio
+    command: node
+    args:
+      - ../../packages/testing/dist/mock-mcp/bin.js
+      - ./fixtures/sentry.json
+  kubectl:
+    type: stdio
+    command: node
+    args:
+      - ../../packages/testing/dist/mock-mcp/bin.js
+      - ./fixtures/kubectl.json
+  deploy_history:
+    type: stdio
+    command: node
+    args:
+      - ../../packages/testing/dist/mock-mcp/bin.js
+      - ./fixtures/deploy-history.json
+  slack:
+    type: stdio
+    command: node
+    args:
+      - ../../packages/testing/dist/mock-mcp/bin.js
+      - ./fixtures/slack.json
+  statuspage:
+    type: stdio
+    command: node
+    args:
+      - ../../packages/testing/dist/mock-mcp/bin.js
+      - ./fixtures/statuspage.json
+  jira:
+    type: stdio
+    command: node
+    args:
+      - ../../packages/testing/dist/mock-mcp/bin.js
+      - ./fixtures/jira.json
+  confluence:
+    type: stdio
+    command: node
+    args:
+      - ../../packages/testing/dist/mock-mcp/bin.js
+      - ./fixtures/confluence.json
+
+agents:
+  - ./agents/triager.md
+  - ./agents/debugger.md
+  - ./agents/mitigator.md
+  - ./agents/postmortem.md
+  - ./agents/comms-writer.md
+
+workflows:
+  - ../../workflows-examples/incident-triage.yaml
+
+# Plugin-level permission defaults — workflow envelope is intersected with these.
+permissionDefaults:
+  deny:
+    - "kubectl(delete namespace *)"
+    - "kubectl(delete *)"
+    - "deploy.production.*"  # production deploys require an explicit allow

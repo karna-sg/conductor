@@ -1,0 +1,41 @@
+{
+  "name": "conductor",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "AI-driven workflow orchestration platform built on the Claude Code agent runtime.",
+  "engines": {
+    "node": ">=20",
+    "pnpm": ">=9"
+  },
+  "packageManager": "pnpm@9.15.0",
+  "scripts": {
+    "build": "turbo run build",
+    "dev": "turbo run dev",
+    "dev:all": "echo 'Run via foreman/overmind/honcho on Procfile.dev. Example: brew install hivemind && hivemind Procfile.dev'",
+    "stack:up": "cd infra/docker && docker compose up -d",
+    "stack:down": "cd infra/docker && docker compose down",
+    "stack:reset": "cd infra/docker && docker compose down -v",
+    "test": "turbo run test",
+    "test:integ": "turbo run test:integ",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "changeset": "changeset",
+    "version-packages": "changeset version",
+    "release": "turbo run build && changeset publish"
+  },
+  "devDependencies": {
+    "@changesets/cli": "^2.27.9",
+    "@types/node": "^20.17.0",
+    "@typescript-eslint/eslint-plugin": "^8.15.0",
+    "@typescript-eslint/parser": "^8.15.0",
+    "eslint": "^9.15.0",
+    "eslint-plugin-import": "^2.31.0",
+    "prettier": "^3.3.3",
+    "tsx": "^4.19.2",
+    "turbo": "^2.3.0",
+    "typescript": "^5.6.3"
+  }
+}

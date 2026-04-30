@@ -1,0 +1,13 @@
+# Temporal dynamic config for local development.
+# Tune matching/history frontend rates, suppress warnings, enable cluster visibility.
+
+frontend.enableClientVersionCheck:
+  - value: true
+
+system.forceSearchAttributesCacheRefreshOnRead:
+  - value: true
+    constraints: {}
+
+limit.maxIDLength:
+  - value: 255
+    constraints: {}

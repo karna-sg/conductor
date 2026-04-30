@@ -1,0 +1,19 @@
+# Copy to conductor-trigger-router.yaml and edit. Active path resolved from
+# CONDUCTOR_TRIGGER_CONFIG (defaults to ./conductor-trigger-router.yaml).
+
+triggers:
+  # Any PagerDuty event kicks off incident triage.
+  - source: pagerduty
+    workflow: ./workflows-examples/incident-triage.yaml
+    inputs:
+      default_service: payments
+
+  # Only fire the dedicated SEV1 runbook when severity is SEV1.
+  - source: pagerduty
+    filter: 'event.payload.severity === "SEV1"'
+    workflow: ./workflows-examples/incident-triage-sev1.yaml
+
+  # GitHub PR opened → PR review workflow.
+  - source: github
+    filter: 'event.eventType === "opened"'
+    workflow: ./workflows-examples/pr-review.yaml

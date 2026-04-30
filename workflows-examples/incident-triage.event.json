@@ -1,0 +1,19 @@
+{
+  "messages": [
+    {
+      "event": "incident.triggered",
+      "incident": {
+        "id": "PINC-001",
+        "incident_number": 4291,
+        "title": "Payments API p99 latency >2s",
+        "status": "triggered",
+        "service": { "id": "PSV-PAY", "summary": "payments-api" },
+        "urgency": "high",
+        "priority": { "summary": "P1" }
+      }
+    }
+  ],
+  "severity": "SEV1",
+  "incident_id": "PINC-001",
+  "service": "payments"
+}

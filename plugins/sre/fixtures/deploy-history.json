@@ -1,0 +1,25 @@
+{
+  "name": "deploy_history",
+  "version": "0.1.0",
+  "tools": [
+    {
+      "name": "deploy_history.search",
+      "description": "Find recent deploys for a service",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "service": { "type": "string" },
+          "since": { "type": "string" }
+        },
+        "required": ["service"]
+      },
+      "rules": [],
+      "defaultResult": {
+        "deploys": [
+          { "service": "payments", "sha": "abc123", "minutes_ago": 14, "actor": "ci" },
+          { "service": "payments", "sha": "f9e2d1", "minutes_ago": 720, "actor": "alice" }
+        ]
+      }
+    }
+  ]
+}

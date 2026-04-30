@@ -1,0 +1,194 @@
+# Conductor local-dev stack.
+#
+# Brings up every backing service the platform depends on in Phase 1–2:
+#   - Temporal (+ UI)     — workflow durability (plan §1.1)
+#   - NATS JetStream      — event bus (plan §1.1)
+#   - Postgres            — Temporal's DB + app metadata
+#   - MinIO               — S3-compatible trace storage
+#   - OPA                 — policy sidecar
+#   - OTel collector, Tempo, Prometheus, Grafana, Loki — observability
+#
+# Usage:
+#   cd infra/docker
+#   cp .env.example .env
+#   docker compose up -d
+#
+# Stop:     docker compose down
+# Reset:    docker compose down -v      # wipes volumes
+#
+# Ports (host):
+#   7233  Temporal gRPC
+#   8233  Temporal Web UI
+#   4222  NATS client
+#   8222  NATS monitoring
+#   5432  Postgres
+#   9000  MinIO S3
+#   9001  MinIO console
+#   8181  OPA
+#   4317  OTel gRPC  / 4318 OTel HTTP
+#   3200  Tempo
+#   9090  Prometheus
+#   3000  Grafana
+#   3100  Loki
+
+services:
+
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-conductor}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-conductor}
+      POSTGRES_DB: ${POSTGRES_DB:-temporal}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "${POSTGRES_USER:-conductor}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  temporal:
+    image: temporalio/auto-setup:1.25.1
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DB: postgres12
+      DB_PORT: 5432
+      POSTGRES_USER: ${POSTGRES_USER:-conductor}
+      POSTGRES_PWD: ${POSTGRES_PASSWORD:-conductor}
+      POSTGRES_SEEDS: postgres
+      DYNAMIC_CONFIG_FILE_PATH: /etc/temporal/config/dynamicconfig/development.yaml
+    volumes:
+      - ./temporal/dynamicconfig:/etc/temporal/config/dynamicconfig:ro
+    ports:
+      - "7233:7233"
+
+  temporal-ui:
+    image: temporalio/ui:2.31.2
+    restart: unless-stopped
+    depends_on:
+      - temporal
+    environment:
+      TEMPORAL_ADDRESS: temporal:7233
+      TEMPORAL_CORS_ORIGINS: "http://localhost:3000"
+    ports:
+      - "8233:8080"
+
+  nats:
+    image: nats:2.10-alpine
+    restart: unless-stopped
+    command:
+      - "-js"                       # enable JetStream
+      - "-m"
+      - "8222"
+      - "-sd"
+      - "/data"
+    volumes:
+      - nats_data:/data
+    ports:
+      - "4222:4222"
+      - "8222:8222"
+
+  minio:
+    image: minio/minio:latest
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-conductor}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-conductor}
+    volumes:
+      - minio_data:/data
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+
+  opa:
+    image: openpolicyagent/opa:latest
+    restart: unless-stopped
+    command:
+      - "run"
+      - "--server"
+      - "--addr=0.0.0.0:8181"
+      - "/policies"
+    volumes:
+      - ./opa/policies:/policies:ro
+    ports:
+      - "8181:8181"
+
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:latest
+    restart: unless-stopped
+    command: ["--config=/etc/otel-config.yaml"]
+    volumes:
+      - ./otel/otel-config.yaml:/etc/otel-config.yaml:ro
+    ports:
+      - "4317:4317"
+      - "4318:4318"
+    depends_on:
+      - tempo
+      - loki
+      - prometheus
+
+  tempo:
+    image: grafana/tempo:latest
+    restart: unless-stopped
+    command: ["-config.file=/etc/tempo.yaml"]
+    volumes:
+      - ./tempo/tempo.yaml:/etc/tempo.yaml:ro
+      - tempo_data:/var/tempo
+    ports:
+      - "3200:3200"
+
+  prometheus:
+    image: prom/prometheus:latest
+    restart: unless-stopped
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    ports:
+      - "9090:9090"
+
+  loki:
+    image: grafana/loki:latest
+    restart: unless-stopped
+    volumes:
+      - loki_data:/loki
+    ports:
+      - "3100:3100"
+
+  grafana:
+    image: grafana/grafana:latest
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-admin}
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: "Viewer"
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - grafana_data:/var/lib/grafana
+    depends_on:
+      - tempo
+      - prometheus
+      - loki
+    ports:
+      - "3000:3000"
+
+volumes:
+  postgres_data:
+  nats_data:
+  minio_data:
+  tempo_data:
+  prometheus_data:
+  loki_data:
+  grafana_data:

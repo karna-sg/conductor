@@ -1,0 +1,135 @@
+{
+  "stages": [
+    {
+      "stage_id": "gather",
+      "events": [
+        {
+          "kind": "assistant_text",
+          "text": "Pulling latency, error rates, and recent deploys for service=payments..."
+        },
+        {
+          "kind": "tool_use",
+          "toolName": "datadog.query",
+          "input": { "metric": "trace.http.request.duration.p99", "filter": "service:payments" },
+          "toolUseId": "t_dd_1"
+        },
+        {
+          "kind": "tool_result",
+          "toolUseId": "t_dd_1",
+          "output": { "p99_ms": 2150, "trend": "up", "since_minutes": 18 },
+          "isError": false
+        },
+        {
+          "kind": "tool_use",
+          "toolName": "sentry.search",
+          "input": { "query": "service:payments level:error", "since": "30m" },
+          "toolUseId": "t_sen_1"
+        },
+        {
+          "kind": "tool_result",
+          "toolUseId": "t_sen_1",
+          "output": { "events": 412, "top_issue": "PaymentTimeoutError" },
+          "isError": false
+        }
+      ],
+      "result": {
+        "status": "succeeded",
+        "outputs": {
+          "signals": {
+            "p99_ms": 2150,
+            "error_rate": 0.087,
+            "top_issue": "PaymentTimeoutError",
+            "recent_deploy": { "service": "payments", "minutes_ago": 14, "sha": "abc123" }
+          },
+          "timeline": [
+            { "t": "-18m", "event": "p99 starts climbing" },
+            { "t": "-14m", "event": "deploy abc123 rolled to 100%" },
+            { "t": "-12m", "event": "Sentry errors spike" },
+            { "t": "-2m", "event": "PagerDuty fires" }
+          ]
+        },
+        "usage": { "inputTokens": 540, "outputTokens": 280 }
+      }
+    },
+    {
+      "stage_id": "hypothesize",
+      "events": [
+        {
+          "kind": "assistant_text",
+          "text": "Recent deploy (14m ago) correlates with latency climb (-18m → ramp + cache warmup). PaymentTimeoutError suggests downstream slowness."
+        }
+      ],
+      "result": {
+        "status": "succeeded",
+        "outputs": {
+          "hypotheses": [
+            { "id": "h1", "hypothesis": "Deploy abc123 introduced regression in payment-gateway timeout handling", "confidence": 0.82 },
+            { "id": "h2", "hypothesis": "Upstream provider degradation", "confidence": 0.21 }
+          ],
+          "confidence": 0.82
+        },
+        "usage": { "inputTokens": 920, "outputTokens": 410 }
+      }
+    },
+    {
+      "stage_id": "mitigate",
+      "events": [
+        { "kind": "assistant_text", "text": "Rolling back deploy abc123 in worktree mitigation/PINC-001..." },
+        {
+          "kind": "tool_use",
+          "toolName": "deploy.rollback",
+          "input": { "service": "payments", "to_sha": "prev" },
+          "toolUseId": "t_rb_1"
+        },
+        {
+          "kind": "tool_result",
+          "toolUseId": "t_rb_1",
+          "output": { "rolled_back_to": "f9e2d1", "duration_seconds": 47 },
+          "isError": false
+        }
+      ],
+      "result": {
+        "status": "succeeded",
+        "outputs": {
+          "action": "rollback",
+          "rolled_back_to": "f9e2d1"
+        },
+        "usage": { "inputTokens": 620, "outputTokens": 180 }
+      }
+    },
+    {
+      "stage_id": "communicate",
+      "events": [
+        {
+          "kind": "tool_use",
+          "toolName": "slack.send",
+          "input": { "channel": "#incidents", "text": "PINC-001 mitigated via rollback." },
+          "toolUseId": "t_sl_1"
+        },
+        {
+          "kind": "tool_result",
+          "toolUseId": "t_sl_1",
+          "output": { "ok": true, "message_ts": "1700000000.001" },
+          "isError": false
+        }
+      ],
+      "result": {
+        "status": "succeeded",
+        "outputs": { "channel": "#incidents", "message_ts": "1700000000.001" },
+        "usage": { "inputTokens": 320, "outputTokens": 90 }
+      }
+    },
+    {
+      "stage_id": "draft_postmortem",
+      "events": [
+        { "kind": "assistant_text", "text": "Drafting postmortem with timeline, root cause hypothesis, mitigation, action items..." },
+        { "kind": "memory_write", "entry": { "scope": "team:sre", "type": "project", "name": "PINC-001 lessons", "description": "Payment timeout regression root cause + mitigation playbook", "body": "(draft)" } }
+      ],
+      "result": {
+        "status": "succeeded",
+        "outputs": { "doc_url": "https://confluence.example.com/postmortems/PINC-001-draft" },
+        "usage": { "inputTokens": 1100, "outputTokens": 720 }
+      }
+    }
+  ]
+}

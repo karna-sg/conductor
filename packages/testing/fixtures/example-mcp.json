@@ -1,0 +1,28 @@
+{
+  "name": "example-mcp",
+  "version": "0.0.1",
+  "tools": [
+    {
+      "name": "echo",
+      "description": "Return a canned reply keyed on the input message",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "message": { "type": "string" }
+        },
+        "required": ["message"]
+      },
+      "rules": [
+        { "match": { "message": "ping" }, "result": "pong" },
+        { "match": { "message": "hello" }, "result": "world" }
+      ],
+      "defaultResult": { "echoed": "unrecognized input" }
+    },
+    {
+      "name": "fail",
+      "description": "Always errors — useful for testing error paths",
+      "inputSchema": { "type": "object" },
+      "rules": [{ "errorMessage": "intentional test failure" }]
+    }
+  ]
+}

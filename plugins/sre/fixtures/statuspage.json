@@ -1,0 +1,25 @@
+{
+  "name": "statuspage",
+  "version": "0.1.0",
+  "tools": [
+    {
+      "name": "statuspage.update",
+      "description": "Create or update a public status-page incident",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "title": { "type": "string" },
+          "status": { "enum": ["investigating", "identified", "monitoring", "resolved"] },
+          "body": { "type": "string" }
+        },
+        "required": ["title", "status"]
+      },
+      "rules": [],
+      "defaultResult": {
+        "ok": true,
+        "incident_id": "sp-incident-1",
+        "url": "https://status.example.com/incidents/sp-incident-1"
+      }
+    }
+  ]
+}

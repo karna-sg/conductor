@@ -1,0 +1,38 @@
+{
+  "stages": [
+    {
+      "stage_id": "step_a",
+      "events": [
+        { "kind": "assistant_text", "text": "Processing step A." },
+        {
+          "kind": "tool_use",
+          "toolName": "echo",
+          "input": { "message": "hello" },
+          "toolUseId": "t_a_1"
+        },
+        {
+          "kind": "tool_result",
+          "toolUseId": "t_a_1",
+          "output": "hello",
+          "isError": false
+        }
+      ],
+      "result": {
+        "status": "succeeded",
+        "outputs": { "message": "hello from step_a" },
+        "usage": { "inputTokens": 42, "outputTokens": 13 }
+      }
+    },
+    {
+      "stage_id": "step_b",
+      "events": [
+        { "kind": "assistant_text", "text": "Step B received upstream outputs." }
+      ],
+      "result": {
+        "status": "succeeded",
+        "outputs": { "message": "done" },
+        "usage": { "inputTokens": 20, "outputTokens": 6 }
+      }
+    }
+  ]
+}

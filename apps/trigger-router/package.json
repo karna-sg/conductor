@@ -1,0 +1,43 @@
+{
+  "name": "@conductor/trigger-router",
+  "version": "0.0.1",
+  "description": "Conductor trigger router — subscribes to the event bus, matches events to workflows, starts Temporal runs.",
+  "type": "module",
+  "private": true,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "bin": {
+    "conductor-trigger-router": "./dist/bin.js"
+  },
+  "files": [
+    "dist",
+    "conductor-trigger-router.example.yaml",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsc -b",
+    "dev": "tsc -b --watch",
+    "start": "node dist/bin.js",
+    "test": "vitest run",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "clean": "rm -rf dist .turbo *.tsbuildinfo"
+  },
+  "dependencies": {
+    "@conductor/event-bus": "workspace:*",
+    "@conductor/scheduler": "workspace:*",
+    "@conductor/triggers": "workspace:*",
+    "@conductor/workflow-schema": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^20.17.0",
+    "typescript": "^5.6.3",
+    "vitest": "^2.1.0"
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "name": "sentry",
+  "version": "0.1.0",
+  "tools": [
+    {
+      "name": "sentry.search",
+      "description": "Search Sentry events",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "query": { "type": "string" },
+          "since": { "type": "string" }
+        },
+        "required": ["query"]
+      },
+      "rules": [],
+      "defaultResult": {
+        "events": 412,
+        "top_issue": "PaymentTimeoutError",
+        "first_seen_minutes_ago": 12
+      }
+    }
+  ]
+}
